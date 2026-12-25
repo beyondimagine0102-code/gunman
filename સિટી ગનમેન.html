@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="gu"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>સિટી ગનમેન</title>
+<meta name="claude:search" content="A 3D first-person city shooting game in Gujarati. The player moves through three night-time districts and shoots armed adult criminals. Works with touch or keyboard and mouse.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#eef3ff;--bg:#101a33;--amber:#ffb020;--red:#ff4d5e;box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Noto Sans Gujarati',sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px;display:flex;justify-content:space-between;font-weight:800;text-shadow:0 1px 4px #000;pointer-events:none}
+#x{position:fixed;left:50%;top:50%;width:18px;height:18px;margin:-10px;border:2px solid var(--amber);border-radius:50%;pointer-events:none}
+.b{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);border-radius:50%;border:2px solid #fff6;background:#0006}
+#joy{left:20px;width:110px;height:110px}
+#knob{position:absolute;left:33px;top:33px;width:44px;height:44px;border-radius:50%;background:#fff8}
+#fire{right:22px;width:90px;height:90px;background:var(--red);color:#fff;font:800 17px 'Noto Sans Gujarati',sans-serif}
+#menu{position:fixed;inset:0;background:#101a33e8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:5}
+h1{font-size:2.4rem;color:var(--amber);margin:0}
+#go{font:800 1.1rem 'Noto Sans Gujarati',sans-serif;background:var(--amber);color:#101a33;border:0;border-radius:8px;padding:12px 34px}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none}canvas{position:relative}
+#arb{margin-top:12px;font:800 1rem 'Noto Sans Gujarati',sans-serif;background:none;color:var(--ink);border:2px solid var(--amber);border-radius:8px;padding:10px 26px}
+#hurt{position:fixed;inset:0;box-shadow:inset 0 0 90px var(--red);opacity:0;pointer-events:none}
+</style></head><body>
+<video id="cam" playsinline muted autoplay></video><div id="hud"><span id="area"></span><span id="st"></span></div><div id="x"></div><div id="hurt"></div>
+<div id="joy" class="b"><div id="knob"></div></div><button id="fire" class="b">ફાયર</button>
+<div id="menu"><h1>સિટી ગનમેન</h1><p id="msg">શહેરમાં ક્રાઇમ વધી ગયો છે. ત્રણ વિસ્તારમાં જઈને હથિયારધારી ગુંડાઓને ખતમ કરો.</p><p>ફોન: ડાબે ચાલો, સ્ક્રીન ખેંચીને જુઓ.<br>કમ્પ્યુટર: WASD, માઉસ ખેંચો, સ્પેસથી ફાયર.</p><button id="go">રમત શરૂ કરો</button><button id="arb">AR મોડ (કેમેરા)</button><p id="note" role="status"></p></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+let ar=false,gq=null,perm=null;if(window.claude)claude.use("permissions").then(p=>perm=p);
+const $=i=>document.getElementById(i),T=THREE,R=Math.random;
+const A=[["બજાર",0x1b2548,0xffb020,5],["રેલવે સ્ટેશન",0x2a1c45,0x40d8ff,7],["ફેક્ટરી વિસ્તાર",0x3a1c22,0xff6a3d,9]];
+const ren=new T.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;$("cam").after(ren.domElement);
+const cam=new T.PerspectiveCamera(72,1,.1,200);cam.rotation.order="YXZ";
+function size(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}onresize=size;size();
+let S,walls,blocks,foes,hp=100,lvl=0,on=false,yaw=0,pitch=0,flash,gun,cool=0;
+const mat=(c,e)=>new T.MeshStandardMaterial({color:c,emissive:e||0,roughness:.55,metalness:.25});
+function box(w,h,d,c,x,y,z,p,e){const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(c,e));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;(p||S).add(m);return m}
+function windows(col){const c=document.createElement("canvas");c.width=64;c.height=128;const g=c.getContext("2d");g.fillStyle="#000";g.fillRect(0,0,64,128);g.fillStyle="#"+col.toString(16).padStart(6,"0");for(let y=6;y<112;y+=12)for(let x=5;x<60;x+=14)if(R()<.45)g.fillRect(x,y,8,6);return new T.CanvasTexture(c)}
+function build(){
+const [,sky,neon,n]=A[lvl];S=new T.Scene();S.background=new T.Color(sky);S.fog=new T.Fog(sky,20,75);walls=[];blocks=[];foes=[];
+S.add(new T.HemisphereLight(0xaabbff,0x222233,.75));
+const s=new T.DirectionalLight(0xffffff,.8);s.position.set(15,30,10);s.castShadow=true;s.shadow.mapSize.set(1024,1024);Object.assign(s.shadow.camera,{left:-40,right:40,top:40,bottom:-40});S.add(s);
+box(80,1,80,0x2b2f3a,0,-.5,0);
+for(let z=-36;z<38;z+=6)box(.25,.02,2.5,0xffffff,0,.02,z);
+for(let x=-32;x<=32;x+=16)for(let z=-32;z<=32;z+=16){if(!x)continue;const h=8+R()*16,t=windows(neon);
+const b=box(8,h,8,0x39415c,x,h/2,z);b.material.emissive.set(0xffffff);b.material.emissiveMap=t;walls.push(b);blocks.push([x,z,4.5,4.5]);box(8.3,.25,8.3,neon,x,3,z,S,neon)}
+for(let i=0;i<10;i++){const x=(i%2?1:-1)*(3+R()*3),z=-30+i*6;if(Math.abs(z-28)<5)continue;const c=box(1.6,1.3,2.8,[0xc0392b,0x2e86de,0xf1c40f][i%3],x,.65,z);box(1.4,.6,1.4,0x111522,0,.9,0,c);walls.push(c);blocks.push([x,z,1.2,1.8])}
+for(let i=0;i<n;i++)foe((R()-.5)*14,-34+R()*40,neon);
+gun=new T.Group();box(.12,.14,.55,0x22252c,0,0,-.2,gun);box(.07,.07,.25,0x777f8c,0,.03,-.55,gun);box(.1,.25,.12,0x14161a,0,-.17,0,gun);box(.14,.14,.3,0xc98e68,0,-.2,.18,gun);
+gun.position.set(.28,-.26,-.55);cam.add(gun);S.add(cam);
+flash=new T.PointLight(0xffaa33,0,12);flash.position.set(.28,-.2,-1.4);cam.add(flash);
+cam.position.set(0,1.7,28);yaw=pitch=0;
+if(ar){S.background=S.fog=null;S.children.forEach(o=>{if(o.isMesh)o.visible=false});walls=[];blocks=[];cam.position.set(0,1.6,0);
+foes.forEach((g,i)=>{const a=i/foes.length*6.283;g.position.set(Math.sin(a)*9,0,-Math.cos(a)*9)})}hud()}
+function foe(x,z,neon){const g=new T.Group();g.position.set(x,0,z);S.add(g);
+box(.25,.8,.25,0x15171d,-.18,.4,0,g);box(.25,.8,.25,0x15171d,.18,.4,0,g);box(.75,.85,.4,0x4a1f28,0,1.22,0,g);box(.42,.42,.4,0xb07a55,0,1.88,0,g);box(.45,.15,.43,0x111111,0,1.9,0,g);box(.46,.1,.44,neon,0,2.12,0,g);box(.14,.14,.7,0x999999,.35,1.3,.45,g);
+g.userData={hp:2,t:1+R()*2};foes.push(g)}
+function hit(x,z){return Math.abs(x)>38||Math.abs(z)>38||blocks.some(b=>Math.abs(x-b[0])<b[2]&&Math.abs(z-b[1])<b[3])}
+function move(p,dx,dz){if(!hit(p.x+dx,p.z))p.x+=dx;if(!hit(p.x,p.z+dz))p.z+=dz}
+function hud(){$("area").textContent=A[lvl][0];$("st").textContent="❤ "+Math.max(0,hp)+"   ગુંડા "+foes.length}
+let ac;function bang(){try{ac=ac||new AudioContext();const b=ac.createBuffer(1,ac.sampleRate*.12,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(R()*2-1)*(1-i/d.length)**3;const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start()}catch(e){}}
+const ray=new T.Raycaster();
+function shoot(){if(!on||cool>0)return;cool=.22;bang();flash.intensity=3;gun.position.z=-.45;S.updateMatrixWorld();
+ray.setFromCamera({x:0,y:0},cam);const h=ray.intersectObjects([...walls,...foes],true)[0];if(!h)return;
+let o=h.object;while(o&&!foes.includes(o))o=o.parent;
+if(o&&--o.userData.hp<1){S.remove(o);foes.splice(foes.indexOf(o),1);hud();if(!foes.length)done(true)}
+else{const s=box(.12,.12,.12,0xffcc55,h.point.x,h.point.y,h.point.z,S,0xffaa00),sc=S;setTimeout(()=>sc.remove(s),100)}}
+function done(win){on=false;if(ar&&!(win&&lvl<2))setTimeout(stopAR);firing=false;keys={};let m,b="ફરી રમો";
+if(win&&lvl<2){m=A[lvl][0]+" સુરક્ષિત! હવે "+A[lvl+1][0]+" જાઓ.";lvl++;b="આગળના વિસ્તારમાં જાઓ"}
+else{m=win?"શાબાશ! આખું શહેર સુરક્ષિત છે.":"તમે ઘાયલ થઈ ગયા.";if(win)lvl=0}
+$("msg").textContent=m;$("go").textContent=b;$("menu").style.display="flex"}
+function start(){cam.clear();hp=100;build();$("menu").style.display="none";on=true}
+function stopAR(){ar=false;gq=null;const v=$("cam");if(v.srcObject)v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null;v.style.display="none";$("joy").style.display=""}
+$("go").onclick=()=>{if(!ar)stopAR();start()};
+const eu=new T.Euler(),q1=new T.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2),qs=new T.Quaternion(),Z=new T.Vector3(0,0,1),rad=Math.PI/180;
+addEventListener("deviceorientation",e=>{if(!ar||e.alpha==null)return;eu.set(e.beta*rad,e.alpha*rad,-e.gamma*rad,"YXZ");gq=gq||new T.Quaternion();gq.setFromEuler(eu).multiply(q1).multiply(qs.setFromAxisAngle(Z,-((screen.orientation&&screen.orientation.angle)||0)*rad))});
+$("arb").onclick=async()=>{const n=$("note");n.textContent="કેમેરા ચાલુ થાય છે…";
+try{const m=window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission;const mp=m?m.call(DeviceOrientationEvent).catch(()=>{}):null;
+if(perm)await perm.request(["camera","motion"]);await mp;
+const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});const v=$("cam");v.srcObject=st;v.style.display="block";v.play().catch(()=>{});
+ar=true;$("joy").style.display="none";n.textContent="";start()}
+catch(e){stopAR();n.textContent="અહીં કેમેરા ન ચાલ્યો. લિંક ફોનના બ્રાઉઝરમાં ખોલો, કેમેરાની પરમિશન આપો અને ફરી બટન દબાવો."}};
+let keys={},firing=false,jx=0,jy=0,jid=null,lid=null,lx,ly;
+onkeydown=e=>{keys[e.code]=true;if(e.code=="Space"){e.preventDefault();firing=true}};onkeyup=e=>{keys[e.code]=false;if(e.code=="Space")firing=false};
+$("fire").onpointerdown=e=>{firing=true;lid=e.pointerId;lx=e.clientX;ly=e.clientY};
+$("joy").onpointerdown=e=>{jid=e.pointerId;stick(e)};
+ren.domElement.onpointerdown=e=>{lid=e.pointerId;lx=e.clientX;ly=e.clientY};
+function stick(e){const r=$("joy").getBoundingClientRect();jx=Math.max(-1,Math.min(1,(e.clientX-r.left-55)/45));jy=Math.max(-1,Math.min(1,(e.clientY-r.top-55)/45));$("knob").style.transform=`translate(${jx*33}px,${jy*33}px)`}
+onpointermove=e=>{if(e.pointerId===jid)stick(e);else if(e.pointerId===lid){yaw-=(e.clientX-lx)*.006;pitch=Math.max(-.6,Math.min(.6,pitch-(e.clientY-ly)*.004));lx=e.clientX;ly=e.clientY}};
+onpointerup=onpointercancel=e=>{if(e.pointerId===jid){jid=null;jx=jy=0;$("knob").style.transform=""}if(e.pointerId===lid){lid=null;firing=false}};
+let last=0,hurt=0;
+function loop(t){requestAnimationFrame(loop);const d=Math.min((t-last)/1000,.05);last=t;
+if(on){const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-jy,r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+jx,v=7*d,s=Math.sin(yaw),c=Math.cos(yaw);
+if(!ar)move(cam.position,(-s*f+c*r)*v,(-c*f-s*r)*v);if(ar&&gq)cam.quaternion.copy(gq);else cam.rotation.set(pitch,yaw,0);cool-=d;if(firing)shoot();
+for(const g of foes){const u=g.userData,dx=cam.position.x-g.position.x,dz=cam.position.z-g.position.z,L=Math.hypot(dx,dz);g.rotation.y=Math.atan2(dx,dz);
+if(L>(ar?4:9)&&L<35)move(g.position,dx/L*(ar?.6:2)*d,dz/L*(ar?.6:2)*d);u.t-=d;
+if(u.t<0){u.t=1.4+R();const from=new T.Vector3(g.position.x,1.5,g.position.z),to=cam.position.clone().sub(from),len=to.length();ray.set(from,to.normalize());
+if(len<28&&!ray.intersectObjects(walls,true).some(h=>h.distance<len)&&R()<.6){hp-=7;hurt=1;hud();if(hp<=0){done(false);break}}}}}
+flash.intensity*=.7;gun.position.z+=(-.55-gun.position.z)*.2;hurt=Math.max(0,hurt-d*3);$("hurt").style.opacity=hurt;ren.render(S,cam)}
+build();cam.rotation.set(0,0,0);requestAnimationFrame(loop);
+</script></body></html>
