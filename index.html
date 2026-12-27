@@ -26,7 +26,9 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:non
 @media (orientation:landscape){#turn{right:125px!important;bottom:24px!important}#scope{right:125px!important;bottom:105px!important}#vw{right:205px!important;bottom:24px!important}#up{left:145px!important;bottom:80px!important}#down{left:145px!important;bottom:16px!important}#guide{top:46px!important;left:110px!important;right:145px!important}h1{font-size:1.6rem}#menu p{margin:6px 0}}
 #hurt{position:fixed;inset:0;box-shadow:inset 0 0 90px var(--red);opacity:0;pointer-events:none}
 </style></head><body>
-<video id="cam" playsinline muted autoplay></video><div id="hud"><span id="area"></span><span id="st"></span></div><div id="x"></div><button id="pause" class="t" style="left:calc(50% - 44px)" aria-label="Pause">⏸️</button><button id="full" class="t" style="left:calc(50% + 4px)" aria-label="Full screen landscape">⛶</button>
+<video id="cam" playsinline muted autoplay></video><div id="hud"><span id="area"></span><span id="st"></span></div><div id="x"></div><div id="call" role="dialog" aria-label="Video call" style="display:none;position:fixed;inset:0;z-index:4;background:#000c;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center">
+<b>📹 Ravi • <span data-hi="आपकी टीम">Your team</span></b><canvas id="cface" width="200" height="200" style="width:min(200px,38vh);border-radius:12px;border:2px solid #3f6"></canvas><video id="cvid" src="caller.mp4" muted loop playsinline preload="metadata" style="display:none;width:min(260px,50vh);border-radius:12px;border:2px solid #3f6"></video>
+<p id="ctext" style="margin:0;max-width:420px"></p><button id="cbtn" class="m"></button></div><button id="pause" class="t" style="left:calc(50% - 44px)" aria-label="Pause">⏸️</button><button id="full" class="t" style="left:calc(50% + 4px)" aria-label="Full screen landscape">⛶</button>
 <div id="pm" role="dialog" aria-label="Paused"><h1><span data-hi="रुका हुआ">Paused</span></h1><button id="resume" class="m">▶ <span data-hi="जारी रखें">Resume</span></button><button id="quit" class="m"><span data-hi="मेनू">Menu</span></button></div><div id="guide" role="status" style="display:none;position:fixed;left:10px;right:140px;top:calc(env(safe-area-inset-top,0px) + 176px);background:#000a;border-left:3px solid var(--amber);border-radius:6px;padding:6px 8px;font-size:13px;pointer-events:none"></div><div id="sub" style="position:fixed;left:0;right:0;top:62%;text-align:center;color:#ffd166;font-weight:800;text-shadow:0 1px 4px #000;pointer-events:none"></div><div id="hurt"></div>
 <div id="joy" class="b"><div id="knob"></div></div><button id="turn" class="b" style="right:30px;bottom:calc(env(safe-area-inset-bottom,0px) + 130px);width:70px;height:70px;color:#fff;font-size:28px" aria-label="Turn around">↻</button><div id="lens" style="display:none;position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 0 36vmin,#000 37vmin)"></div><div id="face" style="display:none;position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 46px);width:90px;height:90px;border:2px solid var(--amber);border-radius:8px;pointer-events:none"></div>
 <button id="scope" class="b o" style="right:30px;bottom:210px" aria-label="Scope zoom">🔭</button><button id="vw" class="b o" style="right:30px;bottom:282px" aria-label="Change view">👤</button><button id="up" class="b o" style="left:20px;bottom:215px" aria-label="Fly up">▲</button><button id="down" class="b o" style="left:20px;bottom:150px" aria-label="Fly down">▼</button><button id="fire" class="b"><span data-hi="फ़ायर">FIRE</span></button>
@@ -78,14 +80,14 @@ const c=document.createElement("canvas");c.width=256;c.height=64;const g=c.getCo
 const b=new T.Mesh(new T.PlaneGeometry(6,1.5),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}));b.position.set(9.7,4,0);b.rotation.y=-Math.PI/2;S.add(b)}
 function extra(){if(mp||ar)return;const at=(x,y,z)=>{foe(x,z,0xffe000);const g=foes[foes.length-1];g.position.y=y;g.userData.still=true};
 if(lvl>=1){at(19,0,-4.5);at(19,0,4.5)}if(lvl>=2){at(12.1,10,-16);at(-12.1,10,16)}if(lvl>=6){at(20,0,0);at(12.1,10,16)}
-for(let i=0;i<(lvl<3?0:Math.min(1+Math.floor((lvl-3)/2),4));i++)drone((R()-.5)*20,-10-R()*20)}
+for(let i=0;i<(lvl<3?0:Math.min(1+Math.floor((lvl-3)/2),4));i++)drone((R()-.5)*20,-10-R()*20);setMission()}
 const mc=document.createElement("canvas");mc.width=mc.height=240;mc.style.cssText="position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 46px);width:120px;height:120px;border:2px solid #fff8;border-radius:10px;background:#000a;pointer-events:none";document.body.insertBefore(mc,$("menu"));
 function map(){const g=mc.getContext("2d"),c=cam.position,px=v=>120+wr(v-c.x)*3,pz=v=>120+wr(v-c.z)*3;mc.style.display=ar?"none":"block";g.clearRect(0,0,240,240);
 g.fillStyle="#667";for(const b of blocks)if(b[2]>3&&b[3]>3)g.fillRect(px(b[0])-b[2]*3,pz(b[1])-b[3]*3,b[2]*6,b[3]*6);
 g.fillStyle="#d6245a";g.fillRect(px(16)-18,pz(0)-21,36,42);g.fillStyle="#fff";g.font="bold 20px sans-serif";g.fillText("M",px(16)-9,pz(0)+7);
 const dot=(o,k)=>{g.fillStyle=k;g.beginPath();g.arc(px(o.x),pz(o.z),6,0,7);g.fill()};
-foes.forEach(f=>dot(f.position,f.userData.drone?"#40d8ff":f.position.y>1?"#ffe000":"#ff3344"));Object.values(pl).forEach(a=>dot(a.position,a.userData.tm?"#2e86de":"#ff3344"));
-g.save();g.translate(120,120);g.rotate(-yaw);g.fillStyle="#3f6";g.beginPath();g.moveTo(0,-13);g.lineTo(8,9);g.lineTo(-8,9);g.fill();g.restore()}
+foes.forEach(f=>f.userData.m?mis.s>1&&dot(f.position,"#ff2bd6"):dot(f.position,f.userData.drone?"#40d8ff":f.position.y>1?"#ffe000":"#ff3344"));Object.values(pl).forEach(a=>dot(a.position,a.userData.tm?"#2e86de":"#ff3344"));
+if(mis&&mis.s==2){g.strokeStyle="#ff2bd6";g.lineWidth=4;g.beginPath();g.arc(px(mis.x),pz(mis.z),12+Math.sin(last/200)*4,0,7);g.stroke()}g.save();g.translate(120,120);g.rotate(-yaw);g.fillStyle="#3f6";g.beginPath();g.moveTo(0,-13);g.lineTo(8,9);g.lineTo(-8,9);g.fill();g.restore()}
 let tiles=[],dome,sun;
 function tile(){const w=new T.Group();S.children.filter(o=>(o.isMesh||o.isSprite)&&o!==dome).forEach(o=>w.add(o));S.add(w);tiles=[w];
 for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){if(!i&&!j)continue;const c=w.clone();c.traverse(o=>o.castShadow=false);c.userData.o=[i*80,j*80];S.add(c);tiles.push(c)}
@@ -148,12 +150,31 @@ let intro=0;
 function guide(){const el=$("guide");el.style.display=on?"block":"none";if(!on)return;
 if(mp){el.textContent=L("Team battle: find and shoot the other team. First to 20 wins.","दूसरी टीम को ढूँढकर गोली मारें। पहले 20 वाली टीम जीतेगी।");return}
 if(intro>0){el.textContent=[L("Drag to aim. Use the joystick to move. Tap FIRE on a gangster.","स्क्रीन खींचकर निशाना लें, जॉयस्टिक से चलें, FIRE दबाएँ।"),L("NEW: gangsters are hiding inside the City Mall.","नया: मॉल के अंदर गुंडे छिपे हैं।"),L("NEW: rooftop shooters. Drag down to aim up.","नया: छत पर गुंडे। ऊपर निशाना लेने के लिए नीचे खींचें।"),L("NEW: drone attack! Shoot them out of the sky.","नया: ड्रोन हमला! उन्हें हवा में उड़ाएँ।"),L("Use the scope button 🔭 for far enemies.","दूर के दुश्मन के लिए 🔭 दबाएँ।"),L("NEW: you can fly! Hold ▲ to rise, ▼ to land.","नया: अब आप उड़ सकते हैं! ▲ ऊपर, ▼ नीचे।")][Math.min(lvl,5)];return}
-const c=cam.position;let n=null,m=1e9;for(const f of foes){const q=Math.hypot(f.position.x-c.x,f.position.z-c.z);if(q<m){m=q;n=f}}if(!n){el.textContent="";return}
+const c=cam.position;let n=null,m=1e9;for(const f of foes){if(f.userData.m?mis.s<2:mis&&mis.s==2)continue;const q=Math.hypot(f.position.x-c.x,f.position.z-c.z);if(q<m){m=q;n=f}}if(!n){el.textContent="";return}
 let a=Math.atan2(c.x-n.position.x,c.z-n.position.z)-yaw;a=Math.atan2(Math.sin(a),Math.cos(a));
 const dir=Math.abs(a)<.4?L("go straight","सीधे चलें"):Math.abs(a)>2.4?L("turn back ↻","पीछे मुड़ें ↻"):a>0?L("turn left ⬅","बाएँ मुड़ें ⬅"):L("turn right ➡","दाएँ मुड़ें ➡");
-const what=n.userData.drone?L("drone (look up)","ड्रोन (ऊपर देखें)"):n.position.y>1?L("rooftop shooter","छत वाला गुंडा"):L("gangster","गुंडा");
+const what=n.userData.m?L("MISSION target","मिशन निशाना"):n.userData.drone?L("drone (look up)","ड्रोन (ऊपर देखें)"):n.position.y>1?L("rooftop shooter","छत वाला गुंडा"):L("gangster","गुंडा");
 el.textContent=L("NEXT: ","अगला: ")+dir+" • "+what+" "+Math.round(m)+" m"+(m<20?L(" — aim and FIRE!"," — निशाना लें, FIRE!"):"")}
-function build(){bits=[];intro=6;
+let mis=null,ringer=0;
+function setMission(){const [x,z]=[[-24,-24],[24,24],[19,0],[24,-24],[-24,24]][lvl%5];mis={x,z,s:0};
+for(let i=0;i<(lvl<2?2:3);i++){foe(x+(i-1)*1.8,z+(i%2)*1.5,0xff2bd6);const u=foes[foes.length-1].userData;u.still=true;u.m=true}}
+function face(open){const g=$("cface").getContext("2d"),e=(x,y,a,b,k)=>{g.fillStyle=k;g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.fill()};
+g.fillStyle="#132a3a";g.fillRect(0,0,200,200);e(100,205,85,55,"#26364d");e(100,98,50,64,"#b9805c");e(100,55,54,32,"#1d120b");
+for(const x of [80,120]){e(x,90,9,5,"#eee");e(x,90,4,4,"#2b1a10");e(x,79,13,3,"#24160e")}e(100,108,7,13,"#a8714f");e(100,135,17,open?9:3,"#6e2f2a");
+e(46,100,9,18,"#111");e(154,100,9,18,"#111");g.strokeStyle="#111";g.lineWidth=5;g.beginPath();g.moveTo(48,112);g.quadraticCurveTo(55,150,85,144);g.stroke()}
+function ring(){mis.s=1;on=false;firing=false;keys={};rise=0;zoom=false;$("call").style.display="flex";$("cface").style.display="";$("cvid").style.display="none";face(0);
+$("ctext").textContent=L("Incoming video call…","वीडियो कॉल आ रही है…");$("cbtn").textContent=L("📞 Answer","📞 उठाएँ");
+const beep=()=>{tone("sine",880,860,.25,.4);tone("sine",660,650,.3,.3)};beep();ringer=setInterval(beep,1200);$("cbtn").onclick=answer}
+function answer(){clearInterval(ringer);const n=lvl<2?2:3,place=mis.x==19?L("inside the City Mall","सिटी मॉल के अंदर"):L("in a hideout between the buildings","इमारतों के बीच एक अड्डे में");
+const text=L("Boss, it's Ravi. "+n+" gangsters are hiding "+place+". I am sending the location. Follow the pink dot on your map.","बॉस, मैं रवि। "+n+" गुंडे "+place+" छिपे हैं। लोकेशन भेज रहा हूँ। मैप पर गुलाबी निशान तक पहुँचो।");
+$("ctext").textContent=text;const v=$("cvid");if(v.readyState){$("cface").style.display="none";v.style.display="";v.play().catch(()=>{})}
+let k=0;ringer=setInterval(()=>{face(++k%2);if(k>40)clearInterval(ringer)},180);
+if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(text);u.lang=HI?"hi-IN":"en-US";speechSynthesis.cancel();speechSynthesis.speak(u)}
+$("cbtn").textContent=L("🎯 Start mission","🎯 मिशन शुरू करें");$("cbtn").onclick=()=>{endCall();mis.s=2;on=true}}
+function endCall(){clearInterval(ringer);$("call").style.display="none";$("cvid").pause();if(window.speechSynthesis)speechSynthesis.cancel()}
+function mission(){if(!mis||!on)return;if(mis.s==0&&(intro<0||foes.every(f=>f.userData.m)))ring();
+else if(mis.s==2&&!foes.some(f=>f.userData.m)){mis.s=3;earn(300);intro=0}}
+function build(){endCall();mis=null;bits=[];intro=6;
 const [,sky,neon,n]=A[lvl%3];S=new T.Scene();S.background=new T.Color(sky);S.fog=new T.Fog(sky,20,75);walls=[];blocks=[];foes=[];
 S.add(new T.HemisphereLight(0xaabbff,0x222233,.75));
 const s=sun=new T.DirectionalLight(0xffffff,.8);s.position.set(15,30,10);s.castShadow=true;s.shadow.mapSize.set(2048,2048);s.shadow.bias=-.0004;Object.assign(s.shadow.camera,{left:-40,right:40,top:40,bottom:-40});S.add(s);
@@ -238,7 +259,7 @@ for(const g of foes){const u=g.userData,dx=cam.position.x-g.position.x,dz=cam.po
 if(!u.still&&L>(ar?4:9)&&L<35)move(g.position,dx/L*(ar?.6:2)*d,dz/L*(ar?.6:2)*d);u.t-=d;
 if(u.t<0){u.t=1.4+R()+Math.max(0,1.6-lvl*.3);const from=new T.Vector3(g.position.x,g.position.y+1.5,g.position.z),to=cam.position.clone().sub(from),len=to.length();ray.set(from,to.normalize());
 if(len<28&&!ray.intersectObjects(walls,true).some(h=>h.distance<len)&&R()<.3+Math.min(lvl,6)*.05){hp-=hurtBy(3+Math.min(lvl,5));hurt=1;ouch();hud();if(hp<=0){done(false);break}}}}}
-flash.intensity*=.7;gun.position.z+=(-.55-gun.position.z)*.2;hurt=Math.max(0,hurt-d*3);$("hurt").style.opacity=hurt;if(on)fly(d);effects(d);if(on)intro-=d;if(mix&&on&&(jx||jy||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD))mix.update(d);guide();if(!ar)follow();map();draw()}
+flash.intensity*=.7;gun.position.z+=(-.55-gun.position.z)*.2;hurt=Math.max(0,hurt-d*3);$("hurt").style.opacity=hurt;if(on)fly(d);effects(d);if(on)intro-=d;mission();if(mix&&on&&(jx||jy||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD))mix.update(d);guide();if(!ar)follow();map();draw()}
 const note=t=>$("note").textContent=t;
 function leave(){if(!mp)return;mp=false;on=false;if(peer)peer.destroy();peer=null;cons=[];pl={};$("inv").hidden=true}
 function toMenu(t){leave();note(t);$("menu").style.display="flex"}
