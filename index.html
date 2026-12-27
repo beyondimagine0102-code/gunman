@@ -28,7 +28,7 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:non
 #hurt{position:fixed;inset:0;box-shadow:inset 0 0 90px var(--red);opacity:0;pointer-events:none}
 </style></head><body>
 <video id="cam" playsinline muted autoplay></video><div id="hud"><span id="area"></span><span id="st"></span></div><div id="x"></div><div id="call" role="dialog" aria-label="Video call" style="display:none;position:fixed;inset:0;z-index:4;background:#000c;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center">
-<b>📹 Ravi • <span data-hi="आपकी टीम">Your team</span></b><canvas id="cface" width="200" height="200" style="width:min(200px,38vh);border-radius:12px;border:2px solid #3f6"></canvas><video id="cvid" src="caller.mp4" muted loop playsinline preload="metadata" style="display:none;width:min(260px,50vh);border-radius:12px;border:2px solid #3f6"></video>
+<b>📹 <span id="cname">Ravi</span> • <span data-hi="आपकी टीम">Your team</span></b><canvas id="cface" width="200" height="200" style="width:min(200px,38vh);border-radius:12px;border:2px solid #3f6"></canvas><video id="cvid" src="caller.mp4" muted loop playsinline preload="metadata" style="display:none;width:min(260px,50vh);border-radius:12px;border:2px solid #3f6"></video>
 <p id="ctext" style="margin:0;max-width:420px"></p><button id="cbtn" class="m"></button></div><button id="pause" class="t" style="left:calc(50% - 44px)" aria-label="Pause">⏸️</button><button id="full" class="t" style="left:calc(50% + 4px)" aria-label="Full screen landscape">⛶</button>
 <div id="pm" role="dialog" aria-label="Paused"><h1><span data-hi="रुका हुआ">Paused</span></h1><button id="resume" class="m">▶ <span data-hi="जारी रखें">Resume</span></button><button id="quit" class="m"><span data-hi="मेनू">Menu</span></button></div><div id="guide" role="status" style="display:none;position:fixed;left:10px;right:140px;top:calc(env(safe-area-inset-top,0px) + 176px);background:#000a;border-left:3px solid var(--amber);border-radius:6px;padding:6px 8px;font-size:13px;pointer-events:none"></div><div id="sub" style="position:fixed;left:0;right:0;top:62%;text-align:center;color:#ffd166;font-weight:800;text-shadow:0 1px 4px #000;pointer-events:none"></div><div id="hurt"></div>
 <div id="joy" class="b"><div id="knob"></div></div><button id="turn" class="b" style="right:30px;bottom:calc(env(safe-area-inset-bottom,0px) + 130px);width:70px;height:70px;color:#fff;font-size:28px" aria-label="Turn around">↻</button><div id="lens" style="display:none;position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 0 36vmin,#000 37vmin)"></div><div id="face" style="display:none;position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 46px);width:90px;height:90px;border:2px solid var(--amber);border-radius:8px;pointer-events:none"></div>
@@ -177,8 +177,13 @@ function ring(){mis.s=1;on=false;firing=false;keys={};rise=0;zoom=false;$("call"
 $("ctext").textContent=L("Incoming video call…","वीडियो कॉल आ रही है…");$("cbtn").textContent=L("📞 Answer","📞 उठाएँ");
 const beep=()=>{tone("sine",880,860,.25,.4);tone("sine",660,650,.3,.3)};beep();ringer=setInterval(beep,1200);$("cbtn").onclick=answer}
 function answer(){clearInterval(ringer);const n=lvl<2?2:3,place=mis.x==19?L("inside the City Mall","सिटी मॉल के अंदर"):L("in a hideout between the buildings","इमारतों के बीच एक अड्डे में");
-const text=L("Boss, it's Ravi. "+n+" gangsters are hiding "+place+". I am sending the location. Follow the pink dot on your map.","बॉस, मैं रवि। "+n+" गुंडे "+place+" छिपे हैं। लोकेशन भेज रहा हूँ। मैप पर गुलाबी निशान तक पहुँचो।");
-$("ctext").textContent=text;const v=$("cvid");if(v.readyState){$("cface").style.display="none";v.style.display="";v.play().catch(()=>{})}
+const C=[["Ravi","रवि"],["Rudra","रुद्र"],["Pramod","प्रमोद"],["Matthew","मैथ्यू"]],w=lvl%4,nm=L(...C[w]);
+const text=[L(`Boss, it's Ravi. ${n} gangsters are hiding ${place}. Follow the pink dot on your map.`,`बॉस, मैं रवि। ${n} गुंडे ${place} छिपे हैं। मैप पर गुलाबी निशान तक पहुँचो।`),
+L(`Rudra here. No time to waste! ${n} armed men are ${place}. Hit them fast, I marked the spot.`,`रुद्र बोल रहा हूँ। वक़्त नहीं है! ${n} हथियारबंद आदमी ${place} हैं। जल्दी हमला करो, जगह मार्क कर दी है।`),
+L(`Hello, this is Pramod. My informer saw ${n} goons ${place}. Go carefully and take cover.`,`नमस्ते, मैं प्रमोद। मेरे मुखबिर ने ${n} गुंडे ${place} देखे हैं। संभलकर जाना, आड़ लेना।`),
+L(`Matthew speaking. Drone scan shows ${n} hostiles ${place}. Coordinates are on your map. Good luck!`,`मैथ्यू बोल रहा हूँ। ड्रोन में ${n} दुश्मन ${place} दिखे हैं। लोकेशन मैप पर है। गुड लक!`)][w];
+$("cname").textContent=nm;$("cface").style.filter=`hue-rotate(${w*80}deg)`;
+$("ctext").textContent=text;const v=$("cvid");if(w==0&&v.readyState){$("cface").style.display="none";v.style.display="";v.play().catch(()=>{})}else{v.style.display="none";$("cface").style.display=""}
 let k=0;ringer=setInterval(()=>{face(++k%2);if(k>40)clearInterval(ringer)},180);
 if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(text);u.lang=HI?"hi-IN":"en-US";speechSynthesis.cancel();speechSynthesis.speak(u)}
 $("cbtn").textContent=L("🎯 Start mission","🎯 मिशन शुरू करें");$("cbtn").onclick=()=>{endCall();mis.s=2;on=true}}
@@ -205,7 +210,7 @@ S.remove(m);tone("sine",660,990,.15,.3);inv();return false})}
 function damage(v){v=hurtBy(v);const a=Math.min(vest,Math.round(v*.35));vest-=a;const b=Math.min(helm,Math.round(v*.2));helm-=b;return Math.max(1,v-a-b)}
 function tickGear(d){if(rl>0&&(rl-=d)<=0){const n=Math.min(CAP[gi]-mag[gi],gi?res[gi]:99);mag[gi]+=n;if(gi)res[gi]-=n;inv()}
 if(healing>0&&(healing-=d)<=0){meds--;hp=Math.min(100,hp+50);hud();inv()}if(!mp)pickup()}
-function tickZone(d){if(!br()||para)return;if(zt>0)zt-=d;else zr=Math.max(40,zr-.7*d);zone.scale.set(zr,1,zr);
+function tickZone(d){if(!br()||para)return;if(zt>0)zt-=d;else zr=Math.max(royale?12:40,zr-.7*d);zone.scale.set(zr,1,zr);
 for(const g of foes){const q=g.position,l=Math.hypot(q.x,q.z);if(!g.userData.still&&l>zr-2)move(q,-q.x/l*4*d,-q.z/l*4*d)}
 const c=cam.position;if(Math.hypot(c.x,c.z)>zr){zd+=d;if(zd>=1){zd=0;hp-=4;hurt=1;ouch();hud();if(hp<=0)done(false)}}
 $("zn").textContent=Math.hypot(c.x,c.z)>zr?L("⚠️ Outside safe zone! Go back","⚠️ सेफ़ ज़ोन से बाहर! वापस जाएँ"):zt>0?L("Zone shrinks in ","ज़ोन घटेगा ")+Math.ceil(zt)+"s":L("Safe zone ","सेफ़ ज़ोन ")+Math.round(zr)+" m"}
@@ -229,7 +234,7 @@ cam.position.set(0,1.7,28);yaw=pitch=0;if(br()){cam.position.set((R()-.5)*120,61
 if(ar){S.background=S.fog=null;S.children.forEach(o=>{if(o.isMesh)o.visible=false});walls=[];blocks=[];cam.position.set(0,1.6,0);
 foes.forEach((g,i)=>{const a=i/foes.length*6.283;g.position.set(Math.sin(a)*9,0,-Math.cos(a)*9)})}gear();para=br();zr=170;zt=30;zd=0;
 zone=new T.Mesh(new T.CylinderGeometry(1,1,60,72,1,true),new T.MeshBasicMaterial({color:0x2090ff,transparent:true,opacity:.22,side:T.DoubleSide,depthWrite:false,fog:false}));zone.position.y=30;zone.scale.set(zr,1,zr);zone.visible=br();S.add(zone);
-chute=new T.Mesh(new T.SphereGeometry(1.8,16,8,0,6.29,0,1.3),new T.MeshStandardMaterial({color:0xff7a1a,side:T.DoubleSide}));chute.visible=false;S.add(chute);hud()}
+chute=new T.Mesh(new T.SphereGeometry(1.8,16,8,0,6.29,0,1.3),new T.MeshStandardMaterial({color:0xff7a1a,side:T.DoubleSide}));chute.visible=false;S.add(chute);hud();kit()}
 function foe(x,z,neon){const g=new T.Group();g.position.set(x,0,z);S.add(g);
 box(.25,.8,.25,0x15171d,-.18,.4,0,g);box(.25,.8,.25,0x15171d,.18,.4,0,g);box(.75,.85,.4,0x4a1f28,0,1.22,0,g);box(.42,.42,.4,0xb07a55,0,1.88,0,g);box(.45,.15,.43,0x111111,0,1.9,0,g);box(.46,.1,.44,neon,0,2.12,0,g);box(.14,.14,.7,0x999999,.35,1.3,.45,g);
 g.userData={hp:2+Math.floor(lvl/3),t:3+R()*3};foes.push(g)}
@@ -268,7 +273,7 @@ const h=aimHit([...walls,...foes]);if(!h)return;
 let o=h.object;while(o&&!foes.includes(o))o=o.parent;
 if(o)yelp();if(o&&(o.userData.hp-=G[gi].d+HS[save.hero].b)<=0){earn(100);if(o.userData.drone)explode(o.position);else if(!ar&&o.position.y<1)drop(R()<.3?"med":"ammo",o.position.x,o.position.z);S.remove(o);foes.splice(foes.indexOf(o),1);hud();if(!foes.length){on=false;setTimeout(()=>done(true),900)}}
 else{const s=box(.12,.12,.12,0xffcc55,h.point.x,h.point.y,h.point.z,S,0xffaa00),sc=S;setTimeout(()=>sc.remove(s),100)}}
-function done(win){on=false;firing=false;keys={};if(ar&&!win)setTimeout(stopAR);let m=L("You were taken down.","आप घायल हो गए।"),b=L("Play again","फिर खेलें");
+function done(win){on=false;firing=false;keys={};if(royale){if(win)earn(1000);$("msg").textContent=win?L("🏆 Winner! You are the last one standing. +1000","🏆 विजेता! आखिर तक आप बचे। +1000"):L(`You are out. Rank #${foes.length+1}`,`आप बाहर। रैंक #${foes.length+1}`);$("menu").style.display="flex";return}if(ar&&!win)setTimeout(stopAR);let m=L("You were taken down.","आप घायल हो गए।"),b=L("Play again","फिर खेलें");
 if(win){earn(500);lvl++;save.stage=lvl;store();m=L("Level complete! +500 bonus. New theme unlocked!","लेवल पूरा! +500 बोनस। नई थीम खुली!");b=L("Next level","अगला लेवल");if(lvl>=10){m=L("🏆 Target complete! You cleared 10 levels.","🏆 लक्ष्य पूरा! आपने 10 लेवल पार किए।");b=L("Restart","फिर से शुरू करें");lvl=save.stage=0;store()}}
 $("msg").textContent=m;$("go").textContent=b;$("menu").style.display="flex"}
 function start(){cam.clear();hp=100;lvl=save.stage;build();$("menu").style.display="none";on=true}
@@ -282,6 +287,28 @@ if(perm)await perm.request(["camera","motion"]);await mp;
 const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});const v=$("cam");v.srcObject=st;v.style.display="block";v.play().catch(()=>{});
 ar=true;$("joy").style.display="none";n.textContent="";start()}
 catch(e){stopAR();n.textContent=L("Camera failed. Open the link in your phone browser and allow camera access.","कैमरा नहीं चला। लिंक फ़ोन के ब्राउज़र में खोलें और कैमरे की अनुमति दें।")}};
+
+let royale=false,drive=null,cars=[],nades=[],shields=[],nn=3,nw=3;
+const kb=[["🚗",130,"KeyE",ride],["💣",194,"KeyG",nade],["🧱",258,"KeyQ",shield]].map(([t,y,k,f])=>{const b=document.createElement("button");b.className="b o g";b.style.cssText=`right:170px;bottom:${y}px`;b.textContent=t;b.onpointerdown=f;document.body.appendChild(b);addEventListener("keydown",e=>{if(e.code==k&&!e.repeat)f()});return b});
+const free=()=>on&&!para&&!mp&&!ar,count=()=>{kb[1].textContent="💣"+nn;kb[2].textContent="🧱"+nw};
+function kit(){royale=false;drive=null;cars=[];nades=[];shields=[];nn=nw=3;count();if(mp||ar)return;
+for(const [x,z,c] of [[3,22,0xd62828],[-3,-22,0x1d70d6],[22,3,0xf2b705]]){const g=new T.Group();g.position.set(x,0,z);box(1.9,.55,3.4,c,0,.65,0,g);box(1.6,.5,1.6,0x223344,0,1.15,.3,g);for(const a of [-1,1])for(const b of [-1.1,1.1])box(.3,.7,.7,0x111111,a,.35,b,g);S.add(g);cars.push(g)}}
+function ride(){if(!free())return;if(drive){drive=null;move(cam.position,Math.cos(yaw)*2,-Math.sin(yaw)*2);return}const P=cam.position;drive=cars.find(g=>Math.hypot(g.position.x-P.x,g.position.z-P.z)<5)||null;if(drive){P.x=drive.position.x;P.z=drive.position.z}else{$("sub").textContent=L("Go near a car","गाड़ी के पास जाओ");setTimeout(()=>$("sub").textContent="",1500)}}
+function nade(){if(!free()||!nn)return;nn--;count();const m=box(.25,.25,.25,0x2f6b2f,cam.position.x,cam.position.y,cam.position.z),c=Math.cos(pitch)*15;nades.push({m,t:1.5,v:new T.Vector3(-Math.sin(yaw)*c,Math.sin(pitch)*15+5,-Math.cos(yaw)*c)})}
+function shield(){if(!free()||drive||!nw)return;nw--;count();const P=cam.position,x=P.x-Math.sin(yaw)*2.5,z=P.z-Math.cos(yaw)*2.5,side=Math.abs(Math.sin(yaw))>.7,w=side?.4:3.2,d=side?3.2:.4,m=box(w,2.4,d,0x35c8ff,x,1.2,z),b=[wr(x),wr(z),w/2+.3,d/2+.3,2.4];walls.push(m);blocks.push(b);shields.push({m,b,t:12})}
+function kill(g){S.remove(g);foes.splice(foes.indexOf(g),1);hud();if(!foes.length&&on){on=false;setTimeout(()=>done(true),900)}}
+function hurtFoe(g,v){if((g.userData.hp-=v)<=0){earn(100);kill(g)}}
+function kitTick(d){if(drive){const P=cam.position;drive.position.set(P.x,0,P.z);drive.rotation.y=yaw;if(jy||jx||keys.KeyW||keys.KeyS)for(const g of [...foes])if(Math.hypot(g.position.x-P.x,g.position.z-P.z)<2.4)hurtFoe(g,d*12)}
+nades=nades.filter(n=>{n.t-=d;n.v.y-=18*d;const p=n.m.position,x=p.x+n.v.x*d,z=p.z+n.v.z*d;if(hit(x,z,p.y))n.v.x=n.v.z=0;else{p.x=x;p.z=z}p.y=Math.max(.15,p.y+n.v.y*d);if(p.y==.15){n.v.x*=.9;n.v.z*=.9;n.v.y=0}if(n.t>0)return true;S.remove(n.m);explode(p.clone());bang();for(const g of [...foes])if(g.position.distanceTo(p)<7)hurtFoe(g,6);if(cam.position.distanceTo(p)<5){hp-=damage(30);hurt=1;ouch();hud();inv();if(hp<=0)done(false)}return false});
+shields=shields.filter(w=>{if((w.t-=d)>0)return true;S.remove(w.m);walls.splice(walls.indexOf(w.m),1);blocks.splice(blocks.indexOf(w.b),1);return false})}
+function botsTick(d){for(const g of [...foes]){if(!on)return;if(!foes.includes(g))continue;const u=g.userData,p=g.position;
+if((u.look-=d)<0){u.look=1;let m=Math.hypot(cam.position.x-p.x,cam.position.z-p.z);u.to=null;for(const o of foes)if(o!==g){const l=p.distanceTo(o.position);if(l<m){m=l;u.to=o}}}
+if(u.to&&!foes.includes(u.to))u.to=null;const q=u.to?u.to.position:cam.position,dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1,out=Math.hypot(p.x,p.z)>zr-2;g.rotation.y=Math.atan2(dx,dz);
+if(out){const r=Math.hypot(p.x,p.z);move(p,-p.x/r*3*d,-p.z/r*3*d);if((u.z=(u.z||0)+d)>1){u.z=0;if(--u.hp<=0){kill(g);continue}}}else if(l>10)move(p,dx/l*2.5*d,dz/l*2.5*d);
+if((u.t-=d)<0&&played>8){u.t=1.2+R()*2;if(l<30){const a=new T.Vector3(p.x,1.5,p.z),v=new T.Vector3(q.x,u.to?1.3:cam.position.y-.3,q.z).sub(a),n=v.length();ray.set(a,v.normalize());if(ray.intersectObjects(walls,true).some(h=>h.distance<n))continue;
+if(u.to){if(R()<.35&&--u.to.userData.hp<=0)kill(u.to)}else{shot(a);if(R()<.3){hp-=damage(6);hurt=1;ouch();hud();inv();if(hp<=0)done(false)}}}}}}
+function startRoyale(){audio();start();royale=true;mis=null;foes.forEach(g=>S.remove(g));foes.length=0;for(let i=0,k=0;i<25&&k<999;k++){const x=(R()-.5)*200,z=(R()-.5)*200;if(hit(x,z))continue;foe(x,z,0xff3344);foes[i].userData={hp:4,t:2+R()*3,look:R()};i++}hud()}
+{const b=document.createElement("button");b.className="m";b.textContent=L("🏆 Battle Royale (25 bots)","🏆 बैटल रॉयल (25 बॉट)");b.onclick=startRoyale;$("go").after(b)}
 let keys={},firing=false,jx=0,jy=0,jid=null,lid=null,lx,ly;
 onkeydown=e=>{if(e.target.id=="code")return;keys[e.code]=true;if(!e.repeat){const f={KeyR:reload,KeyJ:jump,KeyC:crouch,KeyH:heal}[e.code];if(f)f()}if(e.code=="Space"){e.preventDefault();firing=true}};onkeyup=e=>{keys[e.code]=false;if(e.code=="Space")firing=false};
 $("fire").onpointerdown=e=>{firing=true;lid=e.pointerId;lx=e.clientX;ly=e.clientY};
@@ -300,9 +327,9 @@ $("go").addEventListener("click",()=>{if(!ar)wide()});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pause()});$("scope").onpointerdown=()=>zoom=!zoom;$("vw").onpointerdown=()=>tps=!tps;
 for(const [id,v] of [["up",1],["down",-1]]){const b=$(id);b.onpointerdown=()=>rise=v;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>rise=0}$("turn").onpointerdown=()=>yaw+=Math.PI;
 function loop(t){requestAnimationFrame(loop);const d=Math.min((t-last)/1000,.05);last=t;
-if(on){const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-jy,r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+jx,v=7*d,s=Math.sin(yaw),c=Math.cos(yaw);
+if(on){const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-jy,r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+jx,v=(drive?18:7)*d,s=Math.sin(yaw),c=Math.cos(yaw);
 if(!ar)move(cam.position,(-s*f+c*r)*v,(-c*f-s*r)*v);if(ar&&gq)cam.quaternion.copy(gq);else cam.rotation.set(pitch,yaw,0);cool-=d;tickGear(d);tickZone(d);if(firing)shoot();if(mp)mpTick(d);
-for(const g of foes){const u=g.userData,dx=cam.position.x-g.position.x,dz=cam.position.z-g.position.z,L=Math.hypot(dx,dz);g.rotation.y=Math.atan2(dx,dz);
+if(royale)botsTick(d);kitTick(d);for(const g of royale?[]:foes){const u=g.userData,dx=cam.position.x-g.position.x,dz=cam.position.z-g.position.z,L=Math.hypot(dx,dz);g.rotation.y=Math.atan2(dx,dz);
 if(!u.still&&L>(ar?4:9)&&L<(rage()?200:35))move(g.position,dx/L*(ar?.6:2)*d,dz/L*(ar?.6:2)*d);u.t-=d;
 if(u.t<0&&played>20){u.t=(1.2+R()+Math.max(0,1.2-lvl*.3))*(rage()?.6:1);const from=new T.Vector3(g.position.x,g.position.y+1.5,g.position.z),to=cam.position.clone().sub(from),len=to.length();ray.set(from,to.normalize());
 if(len<(rage()?80:40)&&!ray.intersectObjects(walls,true).some(h=>h.distance<len)&&(shot(from),R()<(.45+Math.min(lvl,6)*.05)*(duck?.6:1))){hp-=damage(5+Math.min(lvl,5));hurt=1;ouch();hud();inv();if(hp<=0){done(false);break}}}}}
