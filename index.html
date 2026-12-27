@@ -245,7 +245,7 @@ function hit(x,z,y){if(br()&&(Math.abs(x)>120||Math.abs(z)>120))return true;x=wr
 function bump(p,x,z,y){const me=p===cam.position;return [...foes.map(g=>g.position),...Object.values(pl).map(g=>g.position),cam.position].some(o=>{if(o===p)return false;const oy=o===cam.position?o.y-eye:o.y;if(Math.abs(oy-y)>1.8)return false;const n=Math.hypot(dl(x-o.x),dl(z-o.z));return n<(me?.9:.85)&&n<Math.hypot(dl(p.x-o.x),dl(p.z-o.z))})}
 function move(p,dx,dz){const y=p===cam.position?p.y-eye:0,n=Math.ceil(Math.hypot(dx,dz)/.1)||1;for(let i=0;i<n;i++){const x=p.x+dx/n;if(!hit(x,p.z,y)&&!bump(p,x,p.z,y))p.x=x;const z=p.z+dz/n;if(!hit(p.x,z,y)&&!bump(p,p.x,z,y))p.z=z}}
 function hud(){if(mp){$("area").textContent=L("Red ","लाल ")+sc[0]+" : "+sc[1]+L(" Blue"," नीला");$("st").textContent="❤ "+hp+L("  You: ","  आप: ")+(team?L("Blue","नीला"):L("Red","लाल"));return}$("area").textContent=A[lvl%3][0]+L(" | Level "," | लेवल ")+(lvl+1)+"/10";$("st").textContent="❤ "+Math.max(0,hp)+L("  🎯 Left ","  🎯 बाकी ")+foes.length}
-let ac,buf={},mus,beat=0,talk=0;
+let ac,buf={},mus,beat=0,talk=25,bag=[],said=-1;
 function audio(){if(ac){ac.resume();return}try{ac=new AudioContext();["gun","hit","hurt","villain1","villain2","villain3","boom"].forEach(n=>fetch("sounds/"+n+".mp3").then(r=>r.ok?r:fetch(n+".mp3")).then(r=>r.ok||n!="music"?r:fetch("Pulse%20Pursuit.wav")).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>ac.decodeAudioData(a)).then(b=>buf[n]=b).catch(()=>{}));loadMusic();if(window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(" "))}catch(e){}}
 const TR=[["music.mp3","Pulse%20Pursuit.wav"],["action.mp3"],["suspense.mp3"],["battle.mp3"],[],[],["shadow.mp3"]];let want=0;
 async function loadMusic(){const id=++want;if(mus){mus.stop();mus=null}delete buf.music;for(const f of TR[save.track||0]||[])for(const u of ["sounds/"+f,f]){try{const res=await fetch(u);if(!res.ok)continue;const b=await ac.decodeAudioData(await res.arrayBuffer());if(id==want)buf.music=b;return}catch(e){}}}
@@ -266,7 +266,11 @@ function bang(){if(!ac||clip("gun",.8))return;noise(.08,9000,.7);noise(.35,1200,
 const yelp=()=>clip("hit",.8)||tone("sawtooth",220,90,.18,.35),ouch=()=>clip("hurt",.9)||tone("sawtooth",340,130,.45,.4);
 setInterval(()=>{if(!ac)return;if(!on){if(mus){mus.stop();mus=null}return}
 if(buf.music){mus=mus||clip("music",save.vol??.35,true)}
-if(!mp&&foes.length&&--talk<0){talk=14+R()*10;const LN=["There he is! Get him!","You picked the wrong city!","Nowhere to hide!"],i=Math.floor(R()*3);$("sub").textContent="“"+LN[i]+"”";setTimeout(()=>$("sub").textContent="",2500);if(!clip("villain"+(i+1),.9)&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(LN[i]);u.lang="en-US";u.pitch=.5;speechSynthesis.speak(u)}}},400);
+if(!mp&&foes.length&&--talk<0){talk=75+R()*38;
+const LN=[["There he is! Get him!","वो रहा! पकड़ो उसे!"],["You picked the wrong city!","तुम गलत शहर में आ गए!"],["Nowhere to hide!","छिपने की कोई जगह नहीं!"],["Surround him, boys!","घेर लो उसे!"],["This is our area!","ये हमारा इलाका है!"],["You think you are a hero?","खुद को हीरो समझता है?"],["Don't let him escape!","भागने मत देना!"],["Come out and fight!","बाहर आकर लड़!"],["The boss wants you gone!","बॉस का हुक्म है, इसे खत्म करो!"],["Your time is up!","तेरा वक़्त खत्म!"],["I can see you!","मुझे तू दिख रहा है!"],["Cover me, I'm going in!","कवर दो, मैं आगे जा रहा हूँ!"],["Big mistake coming here!","यहाँ आकर बड़ी गलती की!"],["Nobody messes with us!","हमसे कोई नहीं उलझता!"],["Block the road!","रास्ता बंद करो!"]];
+if(!bag.length)bag=LN.map((_,k)=>k).filter(k=>k!==said);const i=said=bag.splice(Math.floor(R()*bag.length),1)[0],line=L(...LN[i]);
+$("sub").textContent="“"+line+"”";setTimeout(()=>$("sub").textContent="",2500);
+if(!(!HI&&i<3&&clip("villain"+(i+1),.9))&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(line);u.lang=HI?"hi-IN":"en-US";u.pitch=.4+R()*.4;speechSynthesis.speak(u)}}},400);
 const ray=new T.Raycaster(),camRay=new T.Raycaster();ray.camera=camRay.camera=cam;
 function shoot(){if(!on||para||cool>0||rl>0)return;if(!mag[gi]){reload();return}cool=G[gi].c;mag[gi]--;inv();bang();flash.intensity=3;gun.position.z=-.45;S.updateMatrixWorld();if(mp){mpShot();return}
 const h=aimHit([...walls,...foes]);if(!h)return;
