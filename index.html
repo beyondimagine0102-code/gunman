@@ -28,6 +28,7 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:non
 <button id="scope" class="b o" style="right:30px;bottom:210px" aria-label="Scope zoom">🔭</button><button id="vw" class="b o" style="right:30px;bottom:282px" aria-label="Change view">👤</button><button id="up" class="b o" style="left:20px;bottom:215px" aria-label="Fly up">▲</button><button id="down" class="b o" style="left:20px;bottom:150px" aria-label="Fly down">▼</button><button id="fire" class="b"><span data-hi="फ़ायर">FIRE</span></button>
 <div id="menu"><button id="lang" class="m">हिन्दी / English</button><h1><span data-hi="सिटी गनमैन">City Gunman</span></h1><p id="msg"><span data-hi="शहर में अपराध बढ़ गया है। हर इलाके से हथियारबंद गुंडों को खत्म करो।">Crime is rising in the city. Clear the armed gangsters from every area.</span></p><p><span data-hi="फ़ोन: जॉयस्टिक से चलें, स्क्रीन खींचकर देखें।">Phone: joystick to move, drag to look.</span><br><span data-hi="कंप्यूटर: WASD, माउस खींचें, Space से फ़ायर।">Computer: WASD, drag mouse, Space to fire.</span></p><p><span data-hi="🎯 लक्ष्य: 10 लेवल। सड़क (लाल), छत (पीले) और मॉल (M) के सभी गुंडों को खत्म करो।">🎯 Target: 10 levels. Clear gangsters on the road (red), rooftops (yellow) and inside the mall (M).</span><br><span data-hi="निशाना लगाने के लिए स्क्रीन खींचें।">Drag the screen to aim left, right, up and down.</span></p><button id="go"><span data-hi="खेल शुरू करें">Start game</span></button><button id="arb"><span data-hi="AR मोड (कैमरा)">AR mode (camera)</span></button><p id="bal"></p><div id="shop"></div><h2><span data-hi="हीरो">Heroes</span></h2><div id="heroes"></div><h2><span data-hi="टीम बैटल (2 बनाम 2)">Team battle (2 vs 2)</span></h2><button id="host" class="m"><span data-hi="रूम बनाएँ">Create room</span></button><input id="code" class="m" placeholder="Room code" maxlength="5" aria-label="Room code"><button id="join" class="m"><span data-hi="जुड़ें">Join</span></button><button id="inv" class="m" hidden><span data-hi="दोस्तों को बुलाएँ">Invite friends</span></button><p id="note" role="status"></p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>
 let HI=false;try{HI=localStorage.getItem("lang")=="hi"}catch(e){}
@@ -54,7 +55,7 @@ const HS=[{n:["Agent","एजेंट"],l:1,p:0,a:0,b:0,h:1,face:1,coat:0xf1f1e
 const hurtBy=v=>Math.max(1,Math.round(v*(1-HS[save.hero].a)));
 const $=i=>document.getElementById(i),T=THREE,R=Math.random;
 const A=[[L("Market","बाज़ार"),0x1b2548,0xffb020,5],[L("Railway Station","रेलवे स्टेशन"),0x2a1c45,0x40d8ff,7],[L("Factory Area","फ़ैक्ट्री इलाका"),0x3a1c22,0xff6a3d,9]];
-const ren=new T.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;$("cam").after(ren.domElement);
+const ren=new T.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.35;$("cam").after(ren.domElement);
 const cam=new T.PerspectiveCamera(72,1,.1,200);cam.rotation.order="YXZ";
 function size(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}onresize=size;size();
 let S,walls,blocks,foes,hp=100,lvl=0,on=false,yaw=0,pitch=0,flash,gun,cool=0;
@@ -82,7 +83,7 @@ const dot=(o,k)=>{g.fillStyle=k;g.beginPath();g.arc(px(o.x),pz(o.z),6,0,7);g.fil
 foes.forEach(f=>dot(f.position,f.userData.drone?"#40d8ff":f.position.y>1?"#ffe000":"#ff3344"));Object.values(pl).forEach(a=>dot(a.position,a.userData.tm?"#2e86de":"#ff3344"));
 g.save();g.translate(120,120);g.rotate(-yaw);g.fillStyle="#3f6";g.beginPath();g.moveTo(0,-13);g.lineTo(8,9);g.lineTo(-8,9);g.fill();g.restore()}
 let tiles=[],dome,sun;
-function tile(){const w=new T.Group();S.children.filter(o=>o.isMesh&&o!==dome).forEach(o=>w.add(o));S.add(w);tiles=[w];
+function tile(){const w=new T.Group();S.children.filter(o=>(o.isMesh||o.isSprite)&&o!==dome).forEach(o=>w.add(o));S.add(w);tiles=[w];
 for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){if(!i&&!j)continue;const c=w.clone();c.traverse(o=>o.castShadow=false);c.userData.o=[i*80,j*80];S.add(c);tiles.push(c)}
 tiles.forEach(t=>{t.visible=!ar;const o=t.userData.o||[0,0];t.position.set(o[0],0,o[1])});walls=ar?[]:tiles.slice();S.add(sun.target)}
 function follow(){const p=cam.position,bx=80*Math.round(p.x/80),bz=80*Math.round(p.z/80);
@@ -108,7 +109,16 @@ for(const x of [-.29,.29])H(.14,.7,.32,k.coat,x,1.24,0);H(.66,.55,.05,k.coat,0,.
 if(save.hero){H(.52,.42,.12,k.trim,0,1.33,.19);for(const x of [-.36,.36])H(.2,.14,.34,k.trim,x,1.6,0)}
 if(save.hero>1)H(.36,.13,.38,k.trim,0,2.02,.02);
 arm=new T.Group();arm.position.set(0,1.45,0);hero.add(arm);for(const x of [-.29,.34]){H(.12,.14,.5,k.coat,x,-.1,-.22,arm);H(.1,.1,.12,0xc68d65,x>0?.25:.1,-.08,-.5,arm)}
-H(.1,.13,.6,0x22252c,.22,-.02,-.58,arm);H(.06,.06,.3+save.gi*.1,G[save.gi].col,.22,0,-1,arm);hero.scale.setScalar(k.h);S.add(hero)}
+H(.1,.13,.6,0x22252c,.22,-.02,-.58,arm);H(.06,.06,.3+save.gi*.1,G[save.gi].col,.22,0,-1,arm);hero.scale.setScalar(k.h);if(glb)useModel();S.add(hero)}
+let glb=null,mix=null;
+if(T.GLTFLoader)new T.GLTFLoader().load("hero.glb",m=>{glb=m.scene;const bb=new T.Box3().setFromObject(glb),k=1.85/(bb.max.y-bb.min.y);glb.scale.setScalar(k);glb.position.y=-bb.min.y*k;glb.rotation.y=Math.PI;
+glb.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});if(m.animations.length){mix=new T.AnimationMixer(glb);const a=m.animations.find(c=>/run|walk/i.test(c.name))||m.animations[0];mix.clipAction(a).play()}
+if(hero)useModel()},undefined,()=>{});
+function useModel(){hero.children.forEach(o=>{if(o!==arm)o.visible=false});arm.children.slice(0,-2).forEach(o=>o.visible=false);hero.add(glb)}
+function lamps(){const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d"),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,"#fff6c8");gr.addColorStop(.3,"#ffb02088");gr.addColorStop(1,"#ffb02000");g.fillStyle=gr;g.fillRect(0,0,64,64);
+const glow=new T.SpriteMaterial({map:new T.CanvasTexture(c),blending:T.AdditiveBlending,depthWrite:false});
+for(const x of [-7.6,7.6])for(let z=-32;z<=32;z+=16){const p=new T.Group();box(.18,5,.18,0x22262e,x,2.5,z+6,p);box(.5,.15,.3,0xffe9a8,x,5,z+6,p,0xffc040);const sp=new T.Sprite(glow);sp.position.set(x,4.9,z+6);sp.scale.set(2.6,2.6,1);p.add(sp);
+while(p.children.length)S.add(p.children[0])}}
 function tracer(h){if(!third())return;hero.updateMatrixWorld();const a=arm.localToWorld(new T.Vector3(.22,0,-1.2)),b=h?h.point:aimer.ray.at(60,new T.Vector3());
 const l=new T.Line(new T.BufferGeometry().setFromPoints([a,b]),new T.LineBasicMaterial({color:0xffd166}));S.add(l);bits.push({m:l,s:S,life:.08,v:a})}
 function drone(x,z){const g=new T.Group();g.position.set(x,7+R()*4,z);box(.9,.3,.9,0x2b2f38,0,0,0,g);box(.22,.18,.22,0xff2233,0,-.2,.4,g,0xff2233);
@@ -142,14 +152,14 @@ el.textContent=L("NEXT: ","अगला: ")+dir+" • "+what+" "+Math.round(m)+"
 function build(){bits=[];intro=6;
 const [,sky,neon,n]=A[lvl%3];S=new T.Scene();S.background=new T.Color(sky);S.fog=new T.Fog(sky,20,75);walls=[];blocks=[];foes=[];
 S.add(new T.HemisphereLight(0xaabbff,0x222233,.75));
-const s=sun=new T.DirectionalLight(0xffffff,.8);s.position.set(15,30,10);s.castShadow=true;s.shadow.mapSize.set(1024,1024);Object.assign(s.shadow.camera,{left:-40,right:40,top:40,bottom:-40});S.add(s);
+const s=sun=new T.DirectionalLight(0xffffff,.8);s.position.set(15,30,10);s.castShadow=true;s.shadow.mapSize.set(2048,2048);s.shadow.bias=-.0004;Object.assign(s.shadow.camera,{left:-40,right:40,top:40,bottom:-40});S.add(s);
 box(80,1,80,0x2b2f3a,0,-.5,0).material=new T.MeshStandardMaterial({map:tr,roughness:.5});
 dome=new T.Mesh(new T.CylinderGeometry(90,90,70,48,1,true),new T.MeshBasicMaterial({map:tk,side:T.BackSide,fog:false}));dome.position.y=30;S.add(dome);
 const ti=lvl%5,th=TH[ti];if(th){const st=TL.load(SK[ti]);st.wrapS=T.MirroredRepeatWrapping;st.repeat.x=4;dome.material.map=st;S.background.setHex(th[0]);S.fog.color.setHex(th[0]);S.fog.near=th[1];S.fog.far=th[2];S.children.find(o=>o.isMesh&&o.material.map===tr).material.color.setHex(th[3])}
 for(let x=-32;x<=32;x+=16)for(let z=-32;z<=32;z+=16){if(!x||(x==16&&!z))continue;const tall=Math.abs((x+z)/16)%2==1,h=tall?20:10,t=tall?tb2:tb;
 const b=box(8,h,8,0xffffff,x,h/2,z),f=new T.MeshStandardMaterial({map:t,emissive:0x555555,emissiveMap:t}),top=mat(0x555a66);b.material=[f,f,top,top,f,f];walls.push(b);blocks.push([x,z,4.5,4.5,h]);box(8.3,.25,8.3,neon,x,3,z,S,neon)}
 for(let i=0;i<10;i++){const x=(i%2?1:-1)*(3+i%3),z=-30+i*6;if(Math.abs(z-28)<5)continue;const c=box(1.6,1.3,2.8,[0xc0392b,0x2e86de,0xf1c40f][i%3],x,.65,z);box(1.4,.6,1.4,0x111522,0,.9,0,c);walls.push(c)}
-mall();tile();extra();makeHero();hero.visible=false;if(ar)S.remove(hero);for(let i=0;i<(mp?0:Math.min(3+lvl,10));i++)foe((R()-.5)*14,-34+R()*30,neon);
+lamps();mall();tile();extra();makeHero();hero.visible=false;if(ar)S.remove(hero);for(let i=0;i<(mp?0:Math.min(3+lvl,10));i++)foe((R()-.5)*14,-34+R()*30,neon);
 gun=new T.Group();box(.12,.14,.55,0x22252c,0,0,-.2,gun);box(.07,.07,.25,0x777f8c,0,.03,-.55,gun);box(.1,.25,.12,0x14161a,0,-.17,0,gun);box(.14,.14,.3,0xc98e68,0,-.2,.18,gun);
 gun.position.set(.28,-.26,-.55);const W=G[save.gi];gun.children[1].scale.z=W.len;gun.children[1].position.z=-.425-.125*W.len;gun.children[1].material.color.setHex(W.col);
 cam.fov=save.gi==3?48:72;cam.updateProjectionMatrix();cam.add(gun);S.add(cam);
@@ -217,7 +227,7 @@ for(const g of foes){const u=g.userData,dx=cam.position.x-g.position.x,dz=cam.po
 if(!u.still&&L>(ar?4:9)&&L<35)move(g.position,dx/L*(ar?.6:2)*d,dz/L*(ar?.6:2)*d);u.t-=d;
 if(u.t<0){u.t=1.4+R()+Math.max(0,1.6-lvl*.3);const from=new T.Vector3(g.position.x,g.position.y+1.5,g.position.z),to=cam.position.clone().sub(from),len=to.length();ray.set(from,to.normalize());
 if(len<28&&!ray.intersectObjects(walls,true).some(h=>h.distance<len)&&R()<.3+Math.min(lvl,6)*.05){hp-=hurtBy(3+Math.min(lvl,5));hurt=1;ouch();hud();if(hp<=0){done(false);break}}}}}
-flash.intensity*=.7;gun.position.z+=(-.55-gun.position.z)*.2;hurt=Math.max(0,hurt-d*3);$("hurt").style.opacity=hurt;if(on)fly(d);effects(d);if(on)intro-=d;guide();if(!ar)follow();map();draw()}
+flash.intensity*=.7;gun.position.z+=(-.55-gun.position.z)*.2;hurt=Math.max(0,hurt-d*3);$("hurt").style.opacity=hurt;if(on)fly(d);effects(d);if(on)intro-=d;if(mix&&on&&(jx||jy||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD))mix.update(d);guide();if(!ar)follow();map();draw()}
 const note=t=>$("note").textContent=t;
 function leave(){if(!mp)return;mp=false;on=false;if(peer)peer.destroy();peer=null;cons=[];pl={};$("inv").hidden=true}
 function toMenu(t){leave();note(t);$("menu").style.display="flex"}
